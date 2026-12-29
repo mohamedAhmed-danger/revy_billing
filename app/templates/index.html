@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}System foundation · RevyAI Finance{% endblock %}
+{% block content %}
+<section class="intro">
+    <p class="eyebrow">PHASE 0</p>
+    <h1>System foundation</h1>
+    <p>Check the application and database connection before enabling financial modules.</p>
+</section>
+<section class="card" aria-labelledby="status-heading">
+    <div class="section-header">
+        <h2 id="status-heading">System status</h2>
+        <button id="refresh-status" data-health="{{ url_for('main.health') }}" data-ready="{{ url_for('main.ready') }}">Check connection</button>
+    </div>
+    <dl>
+        <div><dt>Application</dt><dd id="app-status" class="status" role="status">Checking…</dd></div>
+        <div><dt>SQLite database</dt><dd id="db-status" class="status" role="status">Checking…</dd></div>
+    </dl>
+    <noscript><p>Enable JavaScript to run the connection checks.</p></noscript>
+</section>
+<p class="note">Financial modules and user authentication are not yet implemented in this phase.</p>
+{% endblock %}
