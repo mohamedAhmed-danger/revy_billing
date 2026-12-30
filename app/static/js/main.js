@@ -27,3 +27,25 @@ if (button) {
     button.addEventListener("click", refresh);
     refresh();
 }
+
+
+document.querySelectorAll("[data-schedule]").forEach(schedule => {
+    const plan = schedule.form.elements.plan;
+    function refreshSchedule() {
+        schedule.hidden = schedule.disabled = plan.value !== "custom";
+    }
+    plan.addEventListener("change", refreshSchedule);
+    refreshSchedule();
+    schedule.addEventListener("click", event => {
+        const rows = schedule.querySelectorAll("[data-row]");
+        if (event.target.matches("[data-add]")) {
+            const row = rows[0].cloneNode(true);
+            row.querySelectorAll("input").forEach(field => field.value = "");
+            row.querySelector("select").selectedIndex = 0;
+            event.target.before(row);
+        }
+        if (event.target.matches("[data-remove]") && rows.length > 1) {
+            event.target.closest("[data-row]").remove();
+        }
+    });
+});

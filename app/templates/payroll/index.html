@@ -1,0 +1,107 @@
+
+{% extends "base.html" %}
+
+{% block title %}
+    Payroll | RevyAI Finance
+{% endblock %}
+
+{% block content %}
+
+<h1>Payroll Management</h1>
+
+{% for category, message in get_flashed_messages(
+    with_categories=true
+) %}
+    <p class="alert alert-{{ category }}">
+        {{ message }}
+    </p>
+{% endfor %}
+
+{% if current_user.role.value == "accountant" %}
+
+<h2>Generate Monthly Payroll</h2>
+
+<form method="POST"
+      action="{{ url_for('payroll.generate') }}">
+
+    <input type="hidden"
+           name="csrf_token"
+           value="{{ csrf_token() }}">
+
+    <div>
+        <label>Payroll Month</label>
+
+        <input type="month"
+               name="month"
+               required>
+    </div>
+
+    <button type="submit">
+        Generate Payroll
+    </button>
+
+</form>
+
+{% endif %}
+
+<hr>
+
+<h2>Payroll Periods</h2>
+
+<table>
+
+    <thead>
+        <tr>
+            <th>ID</th>
+            <th>Month</th>
+            <th>Status</th>
+            <th>Actions</th>
+        </tr>
+    </thead>
+
+    <tbody>
+
+        {% for period in periods %}
+
+        <tr>
+
+            <td>{{ period.id }}</td>
+
+            <td>
+                {{ period.month.strftime('%B %Y') }}
+            </td>
+
+            <td>
+                {{ period.status | title }}
+            </td>
+
+            <td>
+
+                <a href="{{ url_for(
+                    'payroll.detail',
+                    period_id=period.id
+                ) }}">
+                    View Payroll
+                </a>
+
+            </td>
+
+        </tr>
+
+        {% else %}
+
+        <tr>
+
+            <td colspan="4">
+                No payroll periods found.
+            </td>
+
+        </tr>
+
+        {% endfor %}
+
+    </tbody>
+
+</table>
+
+{% endblock %}

@@ -1,0 +1,139 @@
+
+{% extends "base.html" %}
+
+{% block title %}
+    Monthly Payroll | RevyAI Finance
+{% endblock %}
+
+{% block content %}
+
+<a href="{{ url_for('payroll.index') }}">
+    Back to Payroll
+</a>
+
+<h1>
+    {{ period.month.strftime('%B %Y') }} Payroll
+</h1>
+
+{% for category, message in get_flashed_messages(
+    with_categories=true
+) %}
+    <p class="alert alert-{{ category }}">
+        {{ message }}
+    </p>
+{% endfor %}
+
+<p>Status: {{ period.status | title }}</p>
+
+<h3>
+    Total Employees: {{ records | length }}
+</h3>
+
+<h3>
+    Total Base Salary:
+    {{ total_base_salary | money }} EGP
+</h3>
+
+<h3>
+    Total Net Salary:
+    {{ total_net_salary | money }} EGP
+</h3>
+
+{% if period.status == "draft" and records and current_user.role.value == "accountant" %}
+<form method="post" action="{{ url_for('payroll.finalize_period', period_id=period.id) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <p>Finalizing locks salaries and settles allocated advances.</p>
+    <button>Finalize payroll</button>
+</form>
+{% endif %}
+<table>
+
+    <thead>
+        <tr>
+            <th>Code</th>
+            <th>Employee</th>
+            <th>Salary Type</th>
+            <th>Contract Salary</th>
+            <th>Eligible Days</th>
+            <th>Base Salary</th>
+            <th>Additions</th>
+            <th>Deductions</th>
+            <th>Advances</th><th>Net Salary</th><th>Paid</th><th>Outstanding</th>
+            <th>Actions</th>
+        </tr>
+    </thead>
+
+    <tbody>
+
+        {% for record in records %}
+
+        <tr>
+
+            <td>
+                {{ record.employee.employee_code }}
+            </td>
+
+            <td>
+                {{ record.employee.full_name }}
+            </td>
+
+            <td>
+                {{ record.salary_type | title }}
+            </td>
+
+            <td>
+                {{ record.contract_base_minor | money }} EGP
+            </td>
+
+            <td>
+                {{ record.eligible_days }}
+                /
+                {{ record.calendar_days }}
+            </td>
+
+            <td>
+                {{ record.base_salary_minor | money }} EGP
+            </td>
+            <td>
+                {{ record.total_additions_minor | money }} EGP
+            </td>
+
+            <td>
+                {{ record.total_deductions_minor | money }} EGP
+            </td>
+
+            <td>
+                {{ record.total_advance_deductions_minor | money }} EGP</td>
+            <td>{{ record.net_salary_minor | money }} EGP</td>
+            <td>{{ record.paid_minor | money }} EGP</td>
+            <td>{{ record.outstanding_minor | money }} EGP
+            </td>
+
+            <td>
+                <a href="{{ url_for(
+                    'payroll.record_detail',
+                    record_id=record.id
+                ) }}">
+                    View Details
+                </a>
+            </td>
+
+        </tr>
+
+        {% else %}
+
+        <tr>
+
+            <td colspan="13">
+                No payroll records found.
+            </td>
+
+        </tr>
+
+        {% endfor %}
+
+    </tbody>
+
+</table>
+
+{% endblock %}

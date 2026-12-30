@@ -1,0 +1,21 @@
+<p>Paid {{ item.paid_minor|money }} EGP · Outstanding {{ item.outstanding_minor|money }} EGP</p>
+{% for payment in item.payments %}
+  {% set entry = payment.entry %}
+  <p>Transaction #{{ entry.transaction_id }} · {{ entry.transaction.occurred_on }} ·
+     {{ entry.account.name }} · {{ (-entry.amount_minor)|money }} EGP · {{ entry.transaction.created_by.full_name }}
+     {% if entry.transaction.reversal %}Reversed by #{{ entry.transaction.reversal.id }}{% endif %}</p>
+{% endfor %}
+{% if current_user.role.value == 'accountant' and item.outstanding_minor > 0 and action %}
+<form method="post" action="{{ action }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="request_reference" value="{{ token }}">
+  <label>Pay from <select name="account_id" required>
+    <option value="">Select account</option>
+    {% for account, balance in accounts if account.is_active and account.kind != 'instapay' %}
+    <option value="{{ account.id }}">{{ account.name }} ({{ balance|money }} EGP)</option>
+    {% endfor %}
+  </select></label>
+  <label>EGP <input name="amount" type="number" min="0.01" step="0.01" max="{{ (item.outstanding_minor|money).replace(',', '') }}" required></label>
+  <button>Record payment</button>
+</form>
+{% endif %}

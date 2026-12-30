@@ -1,0 +1,67 @@
+
+{% extends "base.html" %}
+
+{% block title %}Users | RevyAI Finance{% endblock %}
+
+{% block content %}
+
+<section>
+
+    <h1>User Management</h1>
+     <a href="{{ url_for('users.create') }}">
+    + Create User
+</a>
+
+{% for category, message in get_flashed_messages(
+    with_categories=true
+) %}
+    <p class="alert alert-{{ category }}">
+        {{ message }}
+    </p>
+{% endfor %}
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Full Name</th>
+                <th>Email</th>
+                <th>Role</th>
+                <th>Status</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+
+        <tbody>
+            {% for user in users %}
+            <tr>
+                <td>{{ user.id }}</td>
+                <td>{{ user.full_name }}</td>
+                <td>{{ user.email }}</td>
+                <td>{{ user.role.value | title }}</td>
+                <td>
+    <a href="{{ url_for('users.edit', user_id=user.id) }}">
+        Edit
+    </a>
+</td>
+
+                <td>
+                    {% if user.is_active %}
+                        Active
+                    {% else %}
+                        Inactive
+                    {% endif %}
+                </td>
+            </tr>
+
+            {% else %}
+            <tr>
+                <td colspan="5">No users found.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+
+    </table>
+
+</section>
+
+{% endblock %}

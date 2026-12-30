@@ -1,0 +1,90 @@
+
+{% extends "base.html" %}
+
+{% block title %}
+    Account Details | RevyAI Finance
+{% endblock %}
+
+{% block content %}
+
+<a href="{{ url_for('treasury.index') }}">
+    Back to Treasury
+</a>
+
+<h1>{{ account.name }}</h1>
+
+<p>{{ account.kind | title }}</p>
+
+<h2>Current Balance</h2>
+
+<h3>{{ balance | money }} EGP</h3>
+
+<h2>Transaction History</h2>
+
+<table>
+
+    <thead>
+        <tr>
+            <th>Reference</th>
+            <th>Date</th>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Amount</th>
+            <th>Created By</th>
+        </tr>
+    </thead>
+
+    <tbody>
+
+        {% for entry in entries %}
+
+        <tr>
+
+            <td>
+                {{ entry.transaction.reference }}
+            </td>
+
+            <td>
+                {{ entry.transaction.occurred_on }}
+            </td>
+
+            <td>
+                {{ entry.transaction.transaction_type
+                   | replace("_", " ") | title }}
+            </td>
+
+            <td>
+                {{ entry.transaction.description }}
+            </td>
+
+            <td>
+
+                {% if entry.amount_minor > 0 %}+{% endif %}
+
+                {{ entry.amount_minor | money }} EGP
+
+            </td>
+
+            <td>
+
+                {{ entry.transaction.created_by.full_name }}
+
+            </td>
+
+        </tr>
+
+        {% else %}
+
+        <tr>
+            <td colspan="6">
+                No transactions found.
+            </td>
+        </tr>
+
+        {% endfor %}
+
+    </tbody>
+
+</table>
+
+{% endblock %}

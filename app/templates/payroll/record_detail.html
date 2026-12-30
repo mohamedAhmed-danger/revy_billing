@@ -1,0 +1,454 @@
+
+{% extends "base.html" %}
+
+{% block title %}
+    Employee Payroll | RevyAI Finance
+{% endblock %}
+
+{% block content %}
+{% if record.period.status != 'draft' %}
+<h2>Salary payments</h2>
+{% with item=record, action=url_for('payroll.payment', record_id=record.id) if record.period.status == 'finalized' else none %}
+    {% include "_payments.html" %}
+{% endwith %}
+{% endif %}
+
+<a href="{{ url_for(
+    'payroll.detail',
+    period_id=record.period_id
+) }}">
+    Back to Monthly Payroll
+</a>
+
+<h1>{{ record.employee.full_name }}</h1>
+
+<h3>
+    {{ record.period.month.strftime('%B %Y') }}
+</h3>
+
+<p>
+    {{ record.salary_type | title }} |
+    {{ record.period.status | title }}
+</p>
+
+{% for category, message in get_flashed_messages(
+    with_categories=true
+) %}
+    <p class="alert alert-{{ category }}">
+        {{ message }}
+    </p>
+{% endfor %}
+
+<h2>Salary Breakdown</h2>
+
+<table>
+
+    <tbody>
+
+        <tr>
+            <th>Base Salary</th>
+
+            <td>
+                {{ record.base_salary_minor | money }} EGP
+            </td>
+        </tr>
+
+        <tr>
+            <th>Total Additions</th>
+
+            <td>
+                +{{ record.total_additions_minor | money }} EGP
+            </td>
+        </tr>
+
+        <tr>
+            <th>Gross Salary</th>
+
+            <td>
+                {{ record.gross_salary_minor | money }} EGP
+            </td>
+        </tr>
+
+        <tr>
+            <th>Deductions</th>
+
+            <td>
+                -{{ record.total_deductions_minor | money }} EGP
+            </td>
+        </tr>
+
+        <tr>
+        <tr>
+
+        <th>Salary Advance Deduction</th>
+
+            <td>
+                -{{ record.total_advance_deductions_minor | money }}
+                EGP
+            </td>
+
+        </tr>    
+            <th>Net Salary</th>
+
+            <td>
+
+                <strong>
+                    {{ record.net_salary_minor | money }} EGP
+                </strong>
+
+            </td>
+        </tr>
+
+    </tbody>
+
+</table>
+
+{% if current_user.role.value == "accountant"
+      and record.period.status == "draft" %}
+
+<hr>
+
+<h2>Add Adjustment</h2>
+
+<form method="POST"
+      action="{{ url_for(
+          'payroll.add_adjustment',
+          record_id=record.id
+      ) }}">
+
+    <input type="hidden"
+           name="csrf_token"
+           value="{{ csrf_token() }}">
+
+    <input type="hidden"
+           name="request_reference"
+           value="{{ adjustment_reference }}">
+
+    <div>
+
+        <label>Adjustment Type</label>
+
+        <select name="adjustment_type" required>
+
+            {% for kind in adjustment_types %}
+
+                {% if kind.value != "variable_pay"
+                      or record.salary_type in ["variable", "hybrid"] %}
+
+                    <option value="{{ kind.value }}">
+
+                        {{ kind.value
+                           | replace("_", " ") | title }}
+
+                    </option>
+
+                {% endif %}
+
+            {% endfor %}
+
+        </select>
+    </div>
+
+    <div>
+
+        <label>Amount (EGP)</label>
+
+        <input type="number"
+               name="amount"
+               min="0.01"
+               step="0.01"
+               required>
+
+    </div>
+
+    <div>
+
+        <label>Reason / Description</label>
+
+        <input type="text"
+               name="description"
+               maxlength="255"
+               required>
+
+    </div>
+
+    <button type="submit">
+        Add Adjustment
+    </button>
+
+</form>
+
+{% endif %}
+
+<hr>
+
+<h2>Adjustment History</h2>
+
+<table>
+
+    <thead>
+
+        <tr>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Amount</th>
+            <th>Status</th>
+            <th>Actions</th>
+        </tr>
+
+    </thead>
+
+    <tbody>
+
+        {% for adjustment in record.adjustments %}
+
+        <tr>
+
+            <td>
+
+                {{ adjustment.adjustment_type
+                   | replace("_", " ") | title }}
+
+            </td>
+
+            <td>{{ adjustment.description }}</td>
+
+            <td>
+
+                {{ adjustment.signed_amount_minor | money }}
+                EGP
+
+            </td>
+
+            <td>
+
+                {% if adjustment.is_voided %}
+
+                    Voided
+
+                    <p>{{ adjustment.void_reason }}</p>
+
+                {% else %}
+
+                    Active
+
+                {% endif %}
+
+            </td>
+
+            <td>
+
+                {% if current_user.role.value == "accountant"
+                      and record.period.status == "draft"
+                      and not adjustment.is_voided %}
+
+                    <form method="POST"
+                          action="{{ url_for(
+                              'payroll.void_adjustment',
+                              record_id=record.id,
+                              adjustment_id=adjustment.id
+                          ) }}">
+
+                        <input type="hidden"
+                               name="csrf_token"
+                               value="{{ csrf_token() }}">
+
+                        <input type="text"
+                               name="reason"
+                               maxlength="255"
+                               placeholder="Cancellation reason"
+                               required>
+
+                        <button type="submit">
+                            Void
+                        </button>
+
+                    </form>
+
+                {% endif %}
+
+            </td>
+
+        </tr>
+
+        {% else %}
+
+        <tr>
+
+            <td colspan="5">
+                No adjustments found.
+            </td>
+
+        </tr>
+
+        {% endfor %}
+
+    </tbody>
+
+</table>
+
+<hr>
+
+<h2>Salary Advance Deductions</h2>
+
+{% if current_user.role.value == "accountant"
+      and record.period.status == "draft"
+      and available_advances %}
+
+<form method="POST"
+      action="{{ url_for(
+          'advances.allocate',
+          record_id=record.id
+      ) }}">
+
+    <input type="hidden"
+           name="csrf_token"
+           value="{{ csrf_token() }}">
+
+    <input type="hidden"
+           name="request_reference"
+           value="{{ advance_reference }}">
+
+    <div>
+
+        <label>Select Advance</label>
+
+        <select name="advance_id" required>
+
+            {% for advance in available_advances %}
+
+                <option value="{{ advance.id }}">
+
+                    Advance #{{ advance.id }}
+
+                    -
+
+                    Available:
+                    {{ advance.available_minor | money }}
+                    EGP
+
+                </option>
+
+            {% endfor %}
+
+        </select>
+
+    </div>
+
+    <div>
+
+        <label>Deduction Amount (EGP)</label>
+
+        <input type="number"
+               name="amount"
+               min="0.01"
+               step="0.01"
+               required>
+
+    </div>
+
+    <button type="submit">
+        Allocate Advance Deduction
+    </button>
+
+</form>
+
+{% endif %}
+
+<table>
+
+    <thead>
+
+        <tr>
+            <th>Advance ID</th>
+            <th>Deduction Amount</th>
+            <th>Status</th>
+            <th>Actions</th>
+        </tr>
+
+    </thead>
+
+    <tbody>
+
+        {% for allocation in record.advance_allocations %}
+
+        <tr>
+
+            <td>#{{ allocation.advance_id }}</td>
+
+            <td>
+                {{ allocation.amount_minor | money }}
+                EGP
+            </td>
+
+            <td>
+
+                {% if allocation.is_voided %}
+
+                    Voided: {{ allocation.void_reason }}
+
+                {% elif record.period.status == "draft" %}
+
+                    Reserved
+
+                {% else %}
+
+                    Settled
+
+                {% endif %}
+
+            </td>
+
+            <td>
+
+                {% if current_user.role.value == "accountant"
+                      and record.period.status == "draft"
+                      and not allocation.is_voided %}
+
+                    <form method="POST"
+                          action="{{ url_for(
+                              'advances.void_allocation',
+
+                              record_id=record.id,
+
+                              allocation_id=allocation.id
+                          ) }}">
+
+                        <input type="hidden"
+                               name="csrf_token"
+                               value="{{ csrf_token() }}">
+
+                        <input type="text"
+                               name="reason"
+                               maxlength="255"
+                               placeholder="Cancellation reason"
+                               required>
+
+                        <button type="submit">
+                            Void
+                        </button>
+
+                    </form>
+
+                {% endif %}
+
+            </td>
+
+        </tr>
+
+        {% else %}
+
+        <tr>
+            <td colspan="4">
+                No advance deductions.
+            </td>
+        </tr>
+
+        {% endfor %}
+
+    </tbody>
+
+</table>
+
+
+{% endblock %}

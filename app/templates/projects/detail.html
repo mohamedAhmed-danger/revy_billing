@@ -1,0 +1,79 @@
+{% extends 'base.html' %}
+{% from 'projects/forms.html' import csrf, terms, account_fields, decisions %}
+{% block content %}
+{% set role = current_user.role.value %}
+{% set a = project.current %}
+<a href="{{ url_for('projects.index') }}">All projects</a>
+{% for msg in get_flashed_messages() %}<p role="alert">{{ msg }}</p>{% endfor %}
+<h1>#{{ project.id }} {{ a.name }}</h1>
+<p>{{ a.client.name }} · {{ project.salesperson.full_name }} · {{ project.status|replace('_',' ') }}</p>
+{% if project.delivered_on %}<p>Delivered {{ project.delivered_on }}</p>{% endif %}
+<p>Project {{ a.price_minor|money }} EGP · Subscription {{ a.subscription_minor|money }} EGP/month</p>
+{% if role != 'sales' %}<a href="{{ url_for('subscriptions.monitoring', project_id=project.id) }}">Monitoring history</a>{% endif %}
+<p>Endpoint {{ a.endpoint or 'Pending' }}</p>
+{% if role == 'admin' %}
+<form method="post" action="{{ url_for('projects.status', project_id=project.id) }}">
+  {{ csrf() }}
+  <label>Operational status <select name="status">
+    {% for status in statuses %}<option value="{{ status }}" {% if status == project.status %}selected{% endif %}>{{ status|replace('_',' ') }}</option>{% endfor %}
+  </select></label>
+  <button>Update status</button>
+</form>
+{% endif %}
+<h2>Attachments</h2>
+{% for file in project.attachments if not file.change or file.change.state == 'approved' %}
+<p><a href="{{ url_for('projects.download', project_id=project.id, file_id=file.id) }}">{{ file.filename }}</a></p>
+{% else %}<p>No attachments.</p>{% endfor %}
+<h2>Installments</h2>
+{% for row in a.installments %}
+{% set paid = project.collected(row.sequence) %}
+<p>{{ row.sequence }}. {{ row.name }} · {{ row.condition }} {{ row.due_date or '' }} · {{ row.amount_minor|money }} EGP · Collected {{ paid|money }} · Remaining {{ (row.amount_minor-paid)|money }} · {{ 'Paid' if paid == row.amount_minor else 'Partial' if paid else 'Unpaid' }}</p>
+{% endfor %}
+{% if role == 'accountant' %}
+<form method="post" action="{{ url_for('projects.collect', project_id=project.id) }}">
+  {{ csrf() }} {{ account_fields(accounts, project) }}
+  <input type="hidden" name="token" value="{{ token }}">
+  <label>Unique receipt or bank reference <input name="reference" maxlength="80" required></label>
+  <button>Record collection</button>
+</form>
+{% endif %}
+{% if role != 'sales' %}
+{% for c in project.collections %}
+{% set t = c.entry.transaction %}
+<p>#{{ t.id }} · {{ t.occurred_on }} · {{ c.receipt or t.reference }} · {{ c.installment.name }} · {{ c.channel }} · {{ c.entry.account.name }} · {{ c.entry.amount_minor|money }} EGP
+{% if t.reversal %}Reversed by #{{ t.reversal.id }}{% endif %}</p>
+{% endfor %}
+{% endif %}
+<h2>Agreements</h2>
+{% for version in project.agreements %}
+<p>#{{ version.id }} · {{ version.created_at }} · {{ version.client.name }} · {{ version.name }} · {{ version.price_minor|money }} EGP · {{ version.subscription_minor|money }} EGP/month · {{ version.commission_bps }} bps · {{ version.endpoint }}</p>
+{% for i in version.installments %}<small>{{ i.sequence }}. {{ i.name }} {{ i.amount_minor|money }} · {{ i.condition }} {{ i.due_date or '' }}</small>{% endfor %}
+{% endfor %}
+{% if role == 'sales' %}
+<details><summary>Request changes</summary>
+<form method="post" enctype="multipart/form-data" action="{{ url_for('projects.change', project_id=project.id) }}">
+  {{ csrf() }} {{ terms(clients, a) }}
+  <input type="hidden" name="base_id" value="{{ a.id }}">
+  <label>Reason <input name="reason" required maxlength="255"></label>
+  <button>Submit for review</button>
+</form></details>
+{% endif %}
+<h2>Change requests</h2>
+{% for change in project.changes %}
+{% set p = change.proposed %}
+<article>
+<h3>Request #{{ change.id }} · {{ change.state }}</h3>
+<p>{{ change.reason }} · Based on agreement #{{ change.base_id }}</p>
+<p>Client #{{ p.client_id }} · {{ p.name }} · {{ p.price_minor|money }} EGP · {{ p.subscription_minor|money }} EGP/month · {{ p.endpoint }}</p>
+{% for i in p.plan %}<p>{{ i.sequence }}. {{ i.name }} {{ i.amount_minor|money }} EGP · {{ i.condition }} {{ i.due_date or '' }}</p>{% endfor %}
+{% for file in project.attachments if file.change_id == change.id %}
+<a href="{{ url_for('projects.download', project_id=project.id, file_id=file.id) }}">{{ file.filename }}</a>
+{% endfor %}
+{% if role == change.state %}
+<form method="post" action="{{ url_for('projects.review', project_id=project.id, change_id=change.id) }}">
+  {{ csrf() }} {{ decisions() }}
+</form>
+{% endif %}
+</article>
+{% else %}<p>No change requests.</p>{% endfor %}
+{% endblock %}

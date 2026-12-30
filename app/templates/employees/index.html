@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+
+{% block title %}Employees | RevyAI Finance{% endblock %}
+
+{% block content %}
+
+<h1>Employee Management</h1>
+
+{% if current_user.role.value == "admin" %}
+    <a href="{{ url_for('employees.create') }}">
+        + Add Employee
+    </a>
+{% endif %}
+
+{% for category, message in get_flashed_messages(with_categories=true) %}
+    <p class="alert alert-{{ category }}">
+        {{ message }}
+    </p>
+{% endfor %}
+
+<table>
+
+    <thead>
+        <tr>
+            <th>Code</th>
+            <th>Employee</th>
+            <th>Position</th>
+            <th>User Account</th>
+            <th>Commission</th>
+            <th>Status</th>
+            <th>Actions</th>
+        </tr>
+    </thead>
+
+    <tbody>
+
+        {% for employee in employees %}
+
+        <tr>
+            <td>{{ employee.employee_code }}</td>
+            <td>{{ employee.full_name }}</td>
+            <td>{{ employee.position }}</td>
+
+            <td>
+                {% if employee.user %}
+                    {{ employee.user.email }}
+                {% else %}
+                    Not linked
+                {% endif %}
+            </td>
+
+            <td>
+                {{ "%.2f" | format(employee.commission_rate_bps / 100) }}%
+            </td>
+
+            <td>
+                {% if employee.is_active %}
+                    Active
+                {% else %}
+                    Inactive
+                {% endif %}
+            </td>
+
+            <td>
+                {% if current_user.role.value == "admin" %}
+                    <a href="{{ url_for('employees.edit', employee_id=employee.id) }}">
+                        Edit
+                    </a>
+                    |
+                    <a href="{{ url_for('salary_contracts.index', employee_id=employee.id) }}">
+                        Salary Contracts
+                    </a>
+                {% endif %}
+            </td>
+        </tr>
+
+        {% else %}
+
+        <tr>
+            <td colspan="7">
+                No employees found.
+            </td>
+        </tr>
+
+        {% endfor %}
+
+    </tbody>
+
+</table>
+
+{% endblock %}

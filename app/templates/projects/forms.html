@@ -1,0 +1,62 @@
+{% macro csrf() %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endmacro %}
+
+{% macro terms(clients, agreement=none) %}
+<label>Client <select name="client_id" required>
+  <option value="">Select client</option>
+  {% for client in clients %}
+  <option value="{{ client.id }}" {% if agreement and agreement.client_id == client.id %}selected{% endif %}>{{ client.name }}</option>
+  {% endfor %}
+</select></label>
+<label>Project name <input name="name" maxlength="150" required value="{{ agreement.name if agreement else '' }}"></label>
+<label>One-time implementation fee (EGP)
+  <input type="number" step="0.01" min="0.01" name="price" required value="{{ (agreement.price_minor|money).replace(',', '') if agreement else '' }}">
+</label>
+<label>Monthly subscription (EGP)
+  <input type="number" step="0.01" min="0" name="subscription" required value="{{ (agreement.subscription_minor|money).replace(',', '') if agreement else '' }}">
+</label>
+<label>Monitoring endpoint <input type="url" name="endpoint" placeholder="https://…" maxlength="500" value="{{ agreement.endpoint if agreement else '' }}"></label>
+<label>Payment plan <select name="plan">
+  <option value="50">50/50</option><option value="70">70/30</option>
+  <option value="100">100% upfront</option><option value="custom" {% if agreement %}selected{% endif %}>Custom</option>
+</select></label>
+<fieldset data-schedule><legend>Custom installments in order</legend>
+{% for row in agreement.installments if agreement %}{{ installment(row) }}{% else %}{{ installment() }}{% endfor %}
+<button type="button" data-add>Add installment</button>
+</fieldset>
+<label>Attach files <input type="file" multiple name="attachments"></label>
+{% endmacro %}
+
+{% macro installment(row=none) %}
+<div data-row>
+<label>Name or milestone <input name="row_name" maxlength="100" value="{{ row.name if row else '' }}"></label>
+<label>EGP <input name="row_amount" type="number" min="0" step="0.01" value="{{ (row.amount_minor|money).replace(',', '') if row else '' }}"></label>
+<label>Due <select name="condition">
+{% for kind in ['upfront','delivery','milestone','date'] %}
+<option value="{{ kind }}" {% if row and row.condition == kind %}selected{% endif %}>{{ kind|title }}</option>
+{% endfor %}</select></label>
+<label>Agreed date <input type="date" name="due_date" value="{{ row.due_date or '' if row else '' }}"></label>
+<button type="button" data-remove>Remove</button>
+</div>
+{% endmacro %}
+
+{% macro account_fields(accounts, project=none) %}
+<label>Account <select name="account_id" required>
+  <option value="">Choose account</option>
+  {% for account, balance in accounts if account.is_active and account.kind != 'instapay' %}
+  <option value="{{ account.id }}">{{ account.name }} ({{ account.kind }})</option>
+  {% endfor %}
+</select></label>
+{% if project %}
+<label>Channel <select name="channel"><option value="direct">Direct</option><option value="instapay">InstaPay to bank</option></select></label>
+<label>Installment <select name="installment_id" required>
+<option value="">Select installment</option>
+{% for row in project.current.installments %}<option value="{{ row.id }}">{{ row.sequence }}. {{ row.name }}</option>{% endfor %}
+</select></label>
+{% endif %}
+<label>Amount (EGP) <input name="amount" type="number" min="0.01" step="0.01" required></label>
+{% endmacro %}
+
+{% macro decisions() %}
+<button name="decision" value="approve">Approve</button>
+<button name="decision" value="reject">Reject</button>
+{% endmacro %}

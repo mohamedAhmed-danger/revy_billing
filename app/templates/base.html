@@ -13,7 +13,87 @@
             <span class="brandmark" aria-hidden="true">R</span>
             RevyAI Finance
         </a>
+    {% if current_user.is_authenticated %}
+
+    <a href="{{ url_for('projects.index') }}">Projects</a>
+    <a href="{{ url_for('commissions.index') }}">Commissions</a>
+    <div class="user-session">
+
+        <span>{{ current_user.full_name }}</span>
+
+        <form
+            method="POST"
+            action="{{ url_for('auth.logout') }}"
+        >
+
+            <input
+                type="hidden"
+                name="csrf_token"
+                value="{{ csrf_token() }}"
+            >
+
+            <button type="submit">
+                Logout
+            </button>
+
+        </form>
+
+    </div>
+
+{% endif %}
+
+{% if current_user.is_authenticated %}
+
+    {% if current_user.role.value == "admin" %}
+
+        <a href="{{ url_for('users.index') }}">
+            Users
+        </a>
+
+    {% endif %}
+   {% if current_user.is_authenticated %}
+
+    {% if current_user.role.value in ["admin", "accountant"] %}
+
+        <a href="{{ url_for('employees.index') }}">
+            Employees
+        </a>
+        <a href="{{ url_for('advances.index') }}">
+         Salary Advances
+      </a>
+    {% endif %}
+
+{% endif %}
+{% if current_user.is_authenticated %}
+
+    {% if current_user.role.value in ["admin", "accountant"] %}
+
+        <a href="{{ url_for('treasury.index') }}">
+            Treasury
+        </a>
+
+    {% endif %}
+
+
+{% endif %}
+{% if current_user.is_authenticated %}
+
+    {% if current_user.role.value in ["admin", "accountant"] %}
+
+        <a href="{{ url_for('subscriptions.index') }}">Subscriptions</a>
+        <a href="{{ url_for('expenses.index') }}">Expenses</a>
+        <a href="{{ url_for('projects.corrections_index') }}">Corrections</a>
+        <a href="{{ url_for('projects.audit') }}">Audit</a>
+        <a href="{{ url_for('payroll.index') }}">
+            Payroll
+        </a>
+
+    {% endif %}
+
+{% endif %}
+{% endif %}
     </header>
+
     <main class="container">
         {% block content %}{% endblock %}
     </main>

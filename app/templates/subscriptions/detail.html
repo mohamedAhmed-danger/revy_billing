@@ -1,0 +1,51 @@
+{% extends 'base.html' %}
+{% from 'projects/forms.html' import csrf %}
+{% block content %}
+<a href="{{ url_for('subscriptions.index') }}">All subscriptions</a>
+<h1>{{ sub.client.name }} · {{ sub.project.current.name }}</h1>
+<a href="{{ url_for('subscriptions.monitoring', project_id=sub.project_id) }}">Remote monitoring</a>
+{% for message in get_flashed_messages() %}<p role="alert">{{ message }}</p>{% endfor %}
+<p>Billing status <strong>{{ sub.status|title }}</strong> · Started {{ sub.started_on }} · Anchor day {{ sub.anchor_day }} · Grace {{ sub.grace_days }} days</p>
+{% if sub.suspended_on %}
+<p>Suspended {{ sub.suspended_on }}. No charges accrue while suspended. Restart fee {{ sub.project.current.subscription_minor|money }} EGP · Credit {{ sub.current.funded_minor|money }} EGP.</p>
+{% else %}
+<p>Period due {{ sub.current.due_on }} · Next renewal {{ sub.current.next_due }}</p>
+{% endif %}
+<p>Remaining to {{ 'restart' if sub.suspended_on else 'pay' }} {{ collectible|money }} EGP</p>
+{% if collectible and current_user.role.value == 'accountant' %}
+<form method="post" action="{{ url_for('subscriptions.payment', key=sub.id) }}">
+  {{ csrf() }}
+  <input type="hidden" name="period_id" value="{{ sub.current.id }}">
+  <input type="hidden" name="token" value="{{ token }}">
+  <label>Account <select name="account_id" required>
+    <option value="">Choose account</option>
+    {% for account, balance in accounts if account.is_active and account.kind != 'instapay' %}
+    <option value="{{ account.id }}">{{ account.name }} ({{ account.kind }})</option>
+    {% endfor %}
+  </select></label>
+  <label>Channel <select name="channel">
+    <option value="direct">Direct</option><option value="instapay">InstaPay to bank</option>
+  </select></label>
+  <label>Receipt or bank reference <input name="reference" required maxlength="80"></label>
+  <label>EGP <input name="amount" type="number" min="0.01" step="0.01" value="{{ (collectible|money).replace(',', '') }}" required></label>
+  <button>{{ 'Add restart credit' if sub.suspended_on else 'Record payment' }}</button>
+</form>
+{% endif %}
+<h2>Billing history</h2>
+{% for period in sub.periods %}
+<article>
+<h3>{{ period.due_on }} · {{ period.fee_minor|money }} EGP</h3>
+<p>Credit brought forward {{ period.credit_in_minor|money }} EGP · Receipts {{ period.collected_minor|money }} EGP · {{ 'Waived on ' ~ period.waived_on if period.waived_on else 'Grace ends ' ~ period.grace_until }}</p>
+{% for p in period.payments %}
+{% set tx = p.entry.transaction %}
+<p>#{{ tx.id }} · {{ p.receipt or tx.reference }} · {{ tx.occurred_on }} · {{ p.channel }} · {{ p.entry.account.name }} · {{ p.entry.amount_minor|money }} EGP
+{% if tx.reversal %}Reversed by #{{ tx.reversal.id }}{% endif %}</p>
+{% endfor %}
+</article>
+{% endfor %}
+<h2>Billing events</h2>
+{% for event in sub.events %}
+<details><summary>{{ event.effective_on }} · {{ event.action }} · {{ event.actor_id or 'Worker' }}</summary>
+<p>{{ event.created_at }} UTC</p><p>Previous {{ event.before|tojson }}</p><p>New {{ event.after|tojson }}</p></details>
+{% endfor %}
+{% endblock %}

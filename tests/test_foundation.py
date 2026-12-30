@@ -6,8 +6,8 @@ import pytest
 
 def test_home(client):
     response = client.get("/")
-    assert response.status_code == 200
-    assert b"System foundation" in response.data
+    assert response.status_code == 302
+    assert "/login" in response.location
 
 
 def test_health(client):

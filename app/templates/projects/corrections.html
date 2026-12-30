@@ -1,0 +1,56 @@
+{% extends 'base.html' %}
+{% from 'projects/forms.html' import csrf, account_fields, decisions %}
+{% macro original(tx) %}
+<p>#{{ tx.id }} · {{ tx.occurred_on }} · {{ tx.description }} · {{ tx.reference }}
+{% for e in tx.entries %} · {{ e.account.name }} {{ e.amount_minor|money }} EGP{% endfor %}</p>
+{% endmacro %}
+{% block content %}
+<h1>Payment corrections</h1>
+{% for msg in get_flashed_messages() %}<p role="alert">{{ msg }}</p>{% endfor %}
+<h2>Requests</h2>
+{% for r in requests %}
+<article>
+  <h3>Request #{{ r.id }} · {{ r.state }} · User #{{ r.created_by_user_id }}</h3>
+  {{ original(r.original) }}
+  <p>{{ r.reason }}</p>
+  <p>Replace with {{ r.amount_minor|money }} EGP · {{ r.account.name }}
+    {% if r.original.transaction_type == 'subscription_payment' %}via {{ r.channel }}{% endif %}
+    {% if r.destination_id %} → {{ r.destination.name }}{% endif %}
+    {% if r.installment_id %} · installment {{ r.installment.sequence }}. {{ r.installment.name }} (#{{ r.installment_id }}) via {{ r.channel }}{% endif %}
+  </p>
+  {% if r.replacement_id %}<p>Reversal #{{ r.original.reversal.id }} · Replacement #{{ r.replacement_id }}</p>{% endif %}
+  {% if current_user.role.value == 'admin' and r.state == 'pending' %}
+  <form method="post" action="{{ url_for('projects.decide', correction_id=r.id) }}">
+    {{ csrf() }} {{ decisions() }}
+  </form>
+  {% endif %}
+</article>
+{% else %}<p>No requests yet.</p>{% endfor %}
+{% if current_user.role.value == 'accountant' %}
+<h2>Request a reversal and replacement</h2>
+{% for tx in transactions if not tx.reversal %}
+<details>
+  <summary>#{{ tx.id }} · {{ tx.transaction_type|replace('_',' ') }} · {{ tx.description }}</summary>
+  {{ original(tx) }}
+  <form method="post" action="{{ url_for('projects.propose', tx_id=tx.id) }}">
+    {{ csrf() }} {{ account_fields(accounts, source(tx) if tx.transaction_type == 'project_payment' else none) }}
+    {% if tx.transaction_type == 'subscription_payment' %}
+    <label>Channel <select name="channel" required>
+      <option value="">Choose channel</option><option value="direct">Direct</option>
+      <option value="instapay">InstaPay to bank</option>
+    </select></label>
+    {% endif %}
+    {% if tx.transaction_type == 'transfer' %}
+    <label>Destination <select name="destination_id" required>
+      {% for account, balance in accounts if account.is_active and account.kind != 'instapay' %}
+      <option value="{{ account.id }}">{{ account.name }}</option>
+      {% endfor %}
+    </select></label>
+    {% endif %}
+    <label>Reason <input name="reason" required maxlength="255"></label>
+    <button>Request correction</button>
+  </form>
+</details>
+{% endfor %}
+{% endif %}
+{% endblock %}

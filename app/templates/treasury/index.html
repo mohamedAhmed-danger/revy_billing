@@ -1,0 +1,168 @@
+{% extends "base.html" %}
+
+{% block title %}
+    Treasury | RevyAI Finance
+{% endblock %}
+
+{% block content %}
+
+<h1>Treasury Management</h1>
+
+{% for category, message in get_flashed_messages(with_categories=true) %}
+    <p class="alert alert-{{ category }}">
+        {{ message }}
+    </p>
+{% endfor %}
+
+<h2>Total balance excluding legacy InstaPay</h2>
+{% for account, balance in accounts if account.kind == 'instapay' %}
+<p role="alert">{{ account.name }} · {{ balance|money }} EGP requires manual reconciliation. Posting is blocked.</p>
+{% endfor %}
+<h3>{{ total_balance | money }} EGP</h3>
+
+{% if current_user.role.value == "admin" %}
+
+<h2>Add Treasury Account</h2>
+
+<form method="POST" action="{{ url_for('treasury.create') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <div>
+        <label>Account Name</label>
+        <input type="text"
+               name="name"
+               placeholder="Company Cash"
+               maxlength="120"
+               required>
+    </div>
+
+    <div>
+        <label>Account Type</label>
+        <select name="account_type" required>
+            {% for account_type in account_types %}
+                <option value="{{ account_type }}">
+                    {{ account_type | title }}
+                </option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <div>
+        <label>Opening Balance (EGP)</label>
+        <input type="number"
+               name="opening_balance"
+               value="0"
+               min="0"
+               step="0.01"
+               required>
+    </div>
+
+    <button type="submit">
+        Add Account
+    </button>
+</form>
+
+{% endif %}
+
+{% if current_user.role.value == "accountant" %}
+
+<hr>
+
+<h2>Transfer Funds</h2>
+
+<form method="POST" action="{{ url_for('treasury.transfer') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="request_reference" value="{{ transfer_reference }}">
+
+    <div>
+        <label>From Account</label>
+        <select name="from_account_id" required>
+            <option value="">Select Account</option>
+            {% for account, balance in accounts %}
+                {% if account.is_active and account.kind != 'instapay' %}
+                    <option value="{{ account.id }}">
+                        {{ account.name }} ({{ balance | money }} EGP)
+                    </option>
+                {% endif %}
+            {% endfor %}
+        </select>
+    </div>
+
+    <div>
+        <label>To Account</label>
+        <select name="to_account_id" required>
+            <option value="">Select Account</option>
+            {% for account, balance in accounts %}
+                {% if account.is_active and account.kind != 'instapay' %}
+                    <option value="{{ account.id }}">
+                        {{ account.name }}
+                    </option>
+                {% endif %}
+            {% endfor %}
+        </select>
+    </div>
+
+    <div>
+        <label>Amount (EGP)</label>
+        <input type="number"
+               name="amount"
+               min="0.01"
+               step="0.01"
+               required>
+    </div>
+
+    <div>
+        <label>Description</label>
+        <input type="text"
+               name="description"
+               maxlength="255"
+               placeholder="Transfer reason">
+    </div>
+
+    <button type="submit">
+        Transfer Funds
+    </button>
+</form>
+
+{% endif %}
+
+<hr>
+
+<h2>Treasury Accounts</h2>
+
+<table>
+    <thead>
+        <tr>
+            <th>ID</th>
+            <th>Account Name</th>
+            <th>Type</th>
+            <th>Balance</th>
+            <th>Status</th>
+            <th>Actions</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for account, balance in accounts %}
+        <tr>
+            <td>{{ account.id }}</td>
+            <td>{{ account.name }}</td>
+            <td>{{ account.kind | title }}</td>
+            <td>{{ balance | money }} EGP</td>
+            <td>{{ "Blocked" if account.kind == "instapay" else ("Active" if account.is_active else "Inactive") }}</td>
+            <td>
+                <a href="{{ url_for('treasury.detail', account_id=account.id) }}">
+                    View Transactions
+                </a>
+            </td>
+        </tr>
+        {% else %}
+        <tr>
+            <td colspan="6">
+                No treasury accounts found.
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+
+{% endblock %}

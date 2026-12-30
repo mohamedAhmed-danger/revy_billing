@@ -1,0 +1,27 @@
+{% extends 'base.html' %}
+{% from 'projects/forms.html' import csrf %}
+{% block content %}
+<a href="{{ url_for('projects.detail', project_id=project.id) }}">Project #{{ project.id }}</a>
+<h1>{{ project.current.name }} monitoring</h1>
+{% for message in get_flashed_messages() %}<p role="alert">{{ message }}</p>{% endfor %}
+<p>Last confirmed remote status
+{% if confirmed %}<strong>{{ confirmed.remote_status }}</strong> at {{ confirmed.created_at }} UTC
+{% else %}unknown{% endif %}</p>
+{% if current_user.role.value == 'admin' and project.current.endpoint %}
+<form method="post" action="{{ url_for('subscriptions.refresh', project_id=project.id) }}">
+  {{ csrf() }}<button>Refresh monitoring</button>
+</form>
+{% endif %}
+<h2>Synchronization history</h2>
+<p>Usage and cost are aggregate observations. Each refresh shows the reported total at that time.</p>
+<table>
+<thead><tr><th>UTC</th><th>Agreement</th><th>Actor</th><th>Operation</th><th>Remote status</th><th>Usage</th><th>Reported EGP</th><th>Error</th></tr></thead>
+<tbody>
+{% for row in rows %}
+<tr><td>{{ row.created_at }}</td><td>#{{ row.agreement_id }}</td><td>{{ row.actor_id or 'Worker' }}</td>
+<td>{{ row.operation }}</td><td>{{ row.remote_status or '—' }}</td>
+<td>{{ row.usage_units if row.usage_units is not none else '—' }}</td>
+<td>{{ row.cost_minor|money if row.cost_minor is not none else '—' }}</td><td>{{ row.error or '—' }}</td></tr>
+{% else %}<tr><td colspan="8">No observations yet.</td></tr>{% endfor %}
+</tbody></table>
+{% endblock %}

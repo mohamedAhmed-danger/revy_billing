@@ -1,0 +1,170 @@
+
+{% extends "base.html" %}
+
+{% block title %}
+    Employee | RevyAI Finance
+{% endblock %}
+
+{% block content %}
+
+<h1>
+    {{ "Edit Employee" if employee else "Add Employee" }}
+</h1>
+
+{% for category, message in get_flashed_messages(
+    with_categories=true
+) %}
+    <p class="alert alert-{{ category }}">
+        {{ message }}
+    </p>
+{% endfor %}
+
+<form method="POST">
+
+    <input type="hidden"
+           name="csrf_token"
+           value="{{ csrf_token() }}">
+
+    <div>
+        <label>Employee Code</label>
+
+        <input type="text"
+               name="employee_code"
+               placeholder="EMP-001"
+               value="{{ request.form.get(
+                   'employee_code',
+                   employee.employee_code if employee else ''
+               ) }}"
+               required>
+    </div>
+
+    <div>
+        <label>Full Name</label>
+
+        <input type="text"
+               name="full_name"
+               value="{{ request.form.get(
+                   'full_name',
+                   employee.full_name if employee else ''
+               ) }}"
+               required>
+    </div>
+
+    <div>
+        <label>Position</label>
+
+        <input type="text"
+               name="position"
+               placeholder="AI Engineer"
+               value="{{ request.form.get(
+                   'position',
+                   employee.position if employee else ''
+               ) }}"
+               required>
+    </div>
+
+    <div>
+        <label>Phone</label>
+
+        <input type="tel"
+               name="phone"
+               value="{{ request.form.get(
+                   'phone',
+                   (employee.phone or '') if employee else ''
+               ) }}">
+    </div>
+
+    <div>
+        <label>Hire Date</label>
+
+        <input type="date"
+               name="hire_date"
+               value="{{ request.form.get(
+                   'hire_date',
+                   employee.hire_date if employee else ''
+               ) }}"
+               required>
+    </div>
+
+    <div>
+        <label>Commission Rate (%)</label>
+
+        <input type="number"
+               name="commission_rate"
+               min="0"
+               max="100"
+               step="0.01"
+               value="{{ request.form.get(
+                   'commission_rate',
+                   employee.commission_rate_bps / 100
+                   if employee else 0
+               ) }}"
+               required>
+    </div>
+
+    <div>
+        <label>Linked User Account</label>
+
+        {% set selected_user = request.form.get(
+            'user_id',
+            employee.user_id if employee else ''
+        ) | string %}
+
+        <select name="user_id">
+
+            <option value="">No User Account</option>
+
+            {% for user in users %}
+
+                <option value="{{ user.id }}"
+                    {% if selected_user == user.id | string %}
+                        selected
+                    {% endif %}>
+
+                    {{ user.full_name }}
+                    ({{ user.role.value | title }})
+
+                </option>
+
+            {% endfor %}
+
+        </select>
+    </div>
+
+    <div>
+        <label>Employment Status</label>
+
+        {% set status = request.form.get(
+            'status',
+            'active' if not employee or employee.is_active
+            else 'inactive'
+        ) %}
+
+        <select name="status">
+
+            <option value="active"
+                {% if status == 'active' %}selected{% endif %}>
+                Active
+            </option>
+
+            <option value="inactive"
+                {% if status == 'inactive' %}selected{% endif %}>
+                Inactive
+            </option>
+
+        </select>
+    </div>
+
+    <button type="submit">
+
+        {{ "Save Changes" if employee else "Add Employee" }}
+
+    </button>
+
+    <a href="{{ url_for('employees.index') }}">
+        Cancel
+    </a>
+
+</form>
+
+{% endblock %}

@@ -1,0 +1,167 @@
+
+{% extends "base.html" %}
+
+{% block title %}
+    Salary Contracts | RevyAI Finance
+{% endblock %}
+
+{% block content %}
+
+<a href="{{ url_for('employees.index') }}">
+    Back to Employees
+</a>
+
+<h1>Salary Contracts</h1>
+
+<h2>{{ employee.full_name }}</h2>
+
+<p>
+    {{ employee.employee_code }} |
+    {{ employee.position }}
+</p>
+
+{% for category, message in get_flashed_messages(
+    with_categories=true
+) %}
+    <p class="alert alert-{{ category }}">
+        {{ message }}
+    </p>
+{% endfor %}
+
+
+{% if current_user.role.value == "admin"
+      and employee.is_active %}
+
+<h2>Add Salary Contract</h2>
+
+<form method="POST"
+      action="{{ url_for(
+          'salary_contracts.create',
+          employee_id=employee.id
+      ) }}">
+
+    <input type="hidden"
+           name="csrf_token"
+           value="{{ csrf_token() }}">
+
+    <div>
+
+        <label>Salary Type</label>
+
+        <select name="salary_type" required>
+
+            {% for salary_type in salary_types %}
+
+                <option value="{{ salary_type.value }}">
+                    {{ salary_type.value | title }}
+                </option>
+
+            {% endfor %}
+
+        </select>
+
+    </div>
+
+    <div>
+
+        <label>Base Salary (EGP)</label>
+
+        <input type="number"
+               name="base_salary"
+               min="0"
+               step="0.01"
+               value="0"
+               required>
+
+        <small>
+            Use zero for a variable-only salary.
+        </small>
+
+    </div>
+
+ <div>
+    <label>Effective From</label>
+
+    <input type="date"
+           name="effective_from"
+           required>
+
+    <small>
+        Select the first day of the month.
+    </small>
+</div>
+
+    <div>
+
+        <label>Notes</label>
+
+        <textarea name="notes" rows="3"></textarea>
+
+    </div>
+
+    <button type="submit">
+        Add Salary Contract
+    </button>
+
+</form>
+
+{% endif %}
+
+<hr>
+
+<h2>Salary History</h2>
+
+<table>
+
+    <thead>
+        <tr>
+            <th>ID</th>
+            <th>Salary Type</th>
+            <th>Base Salary</th>
+            <th>Effective From</th>
+            <th>Created By</th>
+            <th>Notes</th>
+        </tr>
+    </thead>
+
+    <tbody>
+
+        {% for contract in contracts %}
+
+        <tr>
+
+            <td>{{ contract.id }}</td>
+
+            <td>
+                {{ contract.salary_type.value | title }}
+            </td>
+
+            <td>
+                {{ contract.formatted_salary }} EGP
+            </td>
+
+            <td>{{ contract.effective_from }}</td>
+
+            <td>{{ contract.created_by.full_name }}</td>
+
+            <td>{{ contract.notes or "-" }}</td>
+
+        </tr>
+
+        {% else %}
+
+        <tr>
+
+            <td colspan="6">
+                No salary contracts found.
+            </td>
+
+        </tr>
+
+        {% endfor %}
+
+    </tbody>
+
+</table>
+
+{% endblock %}

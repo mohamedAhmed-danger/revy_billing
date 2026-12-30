@@ -1,0 +1,198 @@
+
+{% extends "base.html" %}
+
+{% block title %}
+    Salary Advances | RevyAI Finance
+{% endblock %}
+
+{% block content %}
+
+<h1>Salary Advances</h1>
+
+{% for category, message in get_flashed_messages(
+    with_categories=true
+) %}
+    <p class="alert alert-{{ category }}">
+        {{ message }}
+    </p>
+{% endfor %}
+
+{% if current_user.role.value == "accountant" %}
+
+<h2>Issue New Advance</h2>
+
+<form method="POST"
+      action="{{ url_for('advances.issue') }}">
+
+    <input type="hidden"
+           name="csrf_token"
+           value="{{ csrf_token() }}">
+
+    <input type="hidden"
+           name="request_reference"
+           value="{{ request_reference }}">
+
+    <div>
+
+        <label>Employee</label>
+
+        <select name="employee_id" required>
+
+            <option value="">Select Employee</option>
+
+            {% for employee in employees %}
+
+                <option value="{{ employee.id }}">
+
+                    {{ employee.full_name }}
+
+                </option>
+
+            {% endfor %}
+
+        </select>
+
+    </div>
+
+    <div>
+
+        <label>Treasury Account</label>
+
+        <select name="account_id" required>
+
+            <option value="">Select Account</option>
+
+            {% for account, balance in accounts %}
+
+                {% if account.is_active and account.kind != 'instapay' %}
+
+                    <option value="{{ account.id }}">
+
+                        {{ account.name }}
+                        ({{ balance | money }} EGP)
+
+                    </option>
+
+                {% endif %}
+
+            {% endfor %}
+
+        </select>
+
+    </div>
+
+    <div>
+
+        <label>Amount (EGP)</label>
+
+        <input type="number"
+               name="amount"
+               min="0.01"
+               step="0.01"
+               required>
+
+    </div>
+
+    <div>
+
+        <label>Description</label>
+
+        <input type="text"
+               name="description"
+               maxlength="255"
+               required>
+
+    </div>
+
+    <button type="submit">
+        Issue Advance
+    </button>
+
+</form>
+
+{% endif %}
+
+<hr>
+
+<h2>Advance History</h2>
+
+<table>
+
+    <thead>
+
+        <tr>
+            <th>ID</th>
+            <th>Employee</th>
+            <th>Account</th>
+            <th>Date</th>
+            <th>Original Amount</th>
+            <th>Reserved</th>
+            <th>Settled</th>
+            <th>Outstanding</th>
+            <th>Available to Allocate</th>
+            <th>Status</th>
+        </tr>
+
+    </thead>
+
+    <tbody>
+
+        {% for advance in advances %}
+
+        <tr>
+
+            <td>{{ advance.id }}</td>
+
+            <td>{{ advance.employee.full_name }}</td>
+
+            <td>{{ advance.account.name }}</td>
+
+            <td>{{ advance.issued_on }}</td>
+
+            <td>{{ advance.amount_minor | money }}</td>
+
+            <td>{{ advance.reserved_minor | money }}</td>
+
+            <td>{{ advance.settled_minor | money }}</td>
+
+            <td>{{ advance.outstanding_minor | money }}</td>
+
+            <td>{{ advance.available_minor | money }}</td>
+
+            <td>
+
+                {% if advance.outstanding_minor == 0 %}
+
+                    Settled
+
+                {% elif advance.settled_minor > 0 %}
+
+                    Partially Settled
+
+                {% else %}
+
+                    Outstanding
+
+                {% endif %}
+
+            </td>
+
+        </tr>
+
+        {% else %}
+
+        <tr>
+
+            <td colspan="10">
+                No salary advances found.
+            </td>
+
+        </tr>
+
+        {% endfor %}
+
+    </tbody>
+
+</table>
+
+{% endblock %}

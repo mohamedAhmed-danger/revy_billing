@@ -1,0 +1,36 @@
+{% extends 'base.html' %}
+{% from 'projects/forms.html' import csrf, terms %}
+{% block content %}
+<h1>Clients and projects</h1>
+{% for msg in get_flashed_messages() %}<p role="alert">{{ msg }}</p>{% endfor %}
+{% if current_user.role.value == 'sales' %}
+<details><summary>Add client</summary>
+<form method="post" action="{{ url_for('projects.client') }}">
+  {{ csrf() }}
+  <label>Client name <input name="name" maxlength="150" required></label>
+  <label>Contact details <input name="contact" maxlength="200"></label>
+  <button>Save client</button>
+</form></details>
+<details><summary>Submit project</summary>
+<form method="post" enctype="multipart/form-data" action="{{ url_for('projects.create') }}">
+  {{ csrf() }} {{ terms(clients) }}
+  <p>Submitted changes require Accountant and Admin approval.</p>
+  <button>Submit project</button>
+</form></details>
+{% endif %}
+<h2>Projects</h2>
+<table>
+<thead><tr><th>Project</th><th>Client</th><th>Status</th><th>Price</th><th>Review</th></tr></thead>
+<tbody>
+{% for p in projects %}
+<tr>
+  <td><a href="{{ url_for('projects.detail', project_id=p.id) }}">#{{ p.id }} {{ p.current.name }}</a></td>
+  <td>{{ p.current.client.name }}</td><td>{{ p.status|replace('_',' ') }}</td>
+  <td>{{ p.current.price_minor|money }} EGP</td>
+  <td>{% for change in p.changes if change.state in ('accountant','admin') %}Awaiting {{ change.state }}{% endfor %}</td>
+</tr>
+{% else %}<tr><td colspan="5">No projects yet.</td></tr>{% endfor %}
+</tbody></table>
+<h2>Client directory</h2>
+{% for client in clients %}<p>#{{ client.id }} {{ client.name }} · {{ client.contact }}</p>{% endfor %}
+{% endblock %}

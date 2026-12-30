@@ -21,3 +21,19 @@ dd { margin: 0; }
 .status { padding: .3rem .6rem; border-radius: .45rem; background: #edf1f5; }
 .status.ok { color: #17674f; background: #e1f3ea; }
 .status.bad { color: #a33030; background: #fbe5e5; }
+
+
+.header, .user-session { display:flex; flex-wrap:wrap; gap:.8rem; align-items:center; color:white; }
+.header a { color:white; }
+.user-session { margin-left:auto; }
+.container:has([data-schedule]), .container:has(article) { overflow-wrap:anywhere; }
+.container details, .container article { margin:1rem 0; padding:1rem; background:white; border:1px solid #dce5ed; border-radius:.7rem; }
+.container summary { cursor:pointer; font-weight:600; }
+.container form:has(label) { display:flex; flex-wrap:wrap; align-items:end; gap:.8rem; margin:1rem 0; }
+.container form label { display:grid; gap:.35rem; max-width:100%; }
+.container input, .container select { font:inherit; max-width:100%; padding:.45rem; border:1px solid #97aabd; border-radius:.4rem; }
+.container [data-schedule] { min-width:0; width:100%; border:1px solid #dce5ed; }
+[data-row] { display:flex; flex-wrap:wrap; gap:.55rem; align-items:end; margin-bottom:.8rem; }
+.container table { display:block; overflow:auto; border-collapse:collapse; margin:1rem 0; }
+.container th, .container td { text-align:left; padding:.65rem; border-bottom:1px solid #dce5ed; vertical-align:top; }
+.container [role=alert] { border-left:4px solid #087e70; padding:.8rem; background:white; }
